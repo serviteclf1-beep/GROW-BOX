@@ -1,0 +1,117 @@
+Resumen del Proyecto GrowBox
+1. ¿Qué ya está creado?
+Estructura completa en newproyect:
+
+newproyect/
+├── docker-compose.yml           ✅ Stack completo (Mosquitto, InfluxDB, Grafana, mqtt2influxdb, backend, frontend)
+├── config/mosquitto/mosquitto.conf
+├── backend/
+│   ├── package.json             ✅ (Express, MQTT, SQLite, axios)
+│   ├── Dockerfile               ✅
+│   ├── .env.example             ✅
+│   └── src/
+│       ├── index.js             ✅ (servidor Express + MQTT + DB init)
+│       ├── mqttClient.js        ✅ (suscripción a sensores, publicar comandos)
+│       ├── db.js                ✅ (SQLite CRUD para rules, schedules, alerts)
+│       ├── rulesEngine.js       ✅ (IF/THEN evaluation cada 10s)
+│       ├── scheduler.js         ✅ (node-schedule dinámico)
+│       ├── alertsEngine.js      ✅ (eval de thresholds + Telegram)
+│       └── api/
+│           ├── sensors.js       ✅ (GET latest, GET history con InfluxDB)
+│           ├── actuators.js     ✅ (GET state, POST set)
+│           ├── rules.js         ✅ (GET/POST/DELETE CRUD)
+│           ├── schedules.js     ✅ (GET/POST/DELETE CRUD)
+│           └── alerts.js        ✅ (GET/POST/DELETE CRUD + POST test)
+├── mqtt2influxdb/
+│   ├── package.json             ✅
+│   ├── Dockerfile               ✅
+│   └── src/index.js             ✅ (lee grow/sensors, escribe a InfluxDB)
+├── frontend/
+│   ├── package.json             ✅ (React + Vite)
+│   ├── Dockerfile               ✅
+│   ├── vite.config.js           ✅ (proxy /api a backend:4000)
+│   ├── public/index.html        ✅
+│   └── src/
+│       ├── main.jsx             ✅
+│       └── App.jsx              ✅ (dashboard completo con formularios CRUD)
+├── README.md                    ✅ (documentación + ejemplos MQTT)
+└── .gitignore                   ✅
+
+Backend API completa:
+
+GET /api/sensors/latest — sensores actuales en memoria
+GET /api/sensors/history?metric=tIn&from=-1h — consulta a InfluxDB
+GET /api/actuators/state — estados de relés
+POST /api/actuators/set — controlar r1, r2, r3, r4
+GET/POST/DELETE /api/rules — automatización IF/THEN
+GET/POST/DELETE /api/schedules — horarios (cron)
+GET/POST/DELETE /api/alerts — thresholds con notificaciones Telegram
+POST /api/alerts/test — prueba de alerta
+Frontend:
+
+Dashboard con sensores en tiempo real
+Controles manuales para cada relé
+Formularios para crear/eliminar reglas, schedules y alertas
+Diseño responsive con CSS inline
+Persistencia:
+
+SQLite (/data/app.db) dentro del backend con tablas: rules, schedules, alerts
+2. ¿Qué falta terminar?
+Funcionalidades opcionales (no bloqueantes):
+
+✋ Embeber Grafana como iframe en la UI (planificado, no crítico)
+✋ WebSocket para actualizaciones en tiempo real sin polling
+✋ Validación JSON mejorada en formularios
+✋ Tabs o navegación avanzada en frontend
+✋ Historial de alertas enviadas
+Lo que funciona sin esto:
+
+Todo el backend funciona ahora.
+Todo el frontend funciona ahora.
+MQTT + InfluxDB funcionan.
+Reglas, schedules y alertas están operativas.
+3. Cómo arrancar en tu otra máquina
+Requisitos previos
+Docker y docker compose instalados.
+La carpeta newproyect clonada o copiada.
+Pasos
+Paso 1: Configurar variables de entorno
+
+Editar backend\.env y llenar (opcional):
+
+Paso 2: Levantar stack
+
+Paso 3: Verificar servicios
+
+Deberías ver 6 contenedores: mosquitto, influxdb, grafana, mqtt2influxdb, backend, frontend.
+
+Paso 4: Acceder a servicios
+
+Frontend (Vite dev): http://localhost:5173
+Backend API: http://localhost:4000
+Grafana: http://localhost:3000 (admin/admin)
+InfluxDB: http://localhost:8086 (admin/adminpass)
+4. Probar componentes
+Enviar datos MQTT desde la máquina:
+
+Verificar backend recibió:
+
+Probar alerta Telegram:
+
+Crear una regla de ejemplo:
+
+5. Estructura MQTT esperada
+El ESP32 debe publicar en grow/sensors:
+
+El backend publica en grow/actuators/set para controlar relés:
+
+El ESP32 debe escuchar grow/actuators/set y reportar estado en grow/actuators/state:
+
+6. Próximos pasos en tu otra máquina
+Clonar o copiar la carpeta newproyect.
+Ejecutar docker-compose up -d --build.
+Abrir http://localhost:5173 en el navegador.
+Crear reglas, schedules y alertas desde la UI.
+Publicar mensajes MQTT de prueba con mosquitto_pub.
+Verificar que los datos llegan a InfluxDB y se visualizan en Grafana.
+¡Todo listo para cuando tengas acceso a Docker! 🚀

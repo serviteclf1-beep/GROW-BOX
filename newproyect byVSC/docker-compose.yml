@@ -1,0 +1,46 @@
+services:
+  # 1. Backend (Tu lógica principal)
+  backend:
+    build: ./backend
+    container_name: growbox-backend
+    restart: always
+    ports:
+      - '4000:4000'
+    env_file:
+      - ./backend/.env  # Leemos las variables que vamos a crear
+    volumes:
+      - backend_data:/data
+    networks:
+      - growbox_network
+    depends_on:
+      - mqtt2influxdb
+
+  # 2. Frontend (Tu interfaz)
+  frontend:
+    build: ./frontend
+    container_name: growbox-frontend
+    restart: always
+    ports:
+      - '9000:5173' # Mapeo: host:docker   
+    command: npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+    networks:
+      - growbox_network
+    depends_on:
+      - backend
+
+  # 3. Puente MQTT -> Influx (Guarda el historial automáticamente)
+  mqtt2influxdb:
+    build: ./mqtt2influxdb
+    container_name: mqtt2influx
+    restart: always
+    env_file:
+      - ./backend/.env # Usamos las mismas variables de entorno
+    networks:
+      - growbox_network
+
+networks:
+  growbox_network:
+    driver: bridge
+
+volumes:
+  backend_data:
